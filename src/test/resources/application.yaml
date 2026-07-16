@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: rank.ai
+
+  ai:
+    # Dummy credentials so model auto-configurations can instantiate clients in tests.
+    # No real API calls are made by the context-load test.
+    openai:
+      api-key: test-api-key
+    anthropic:
+      api-key: test-api-key
+
+    # Both openai and postgresml embedding starters are on the classpath;
+    # pick one so PgVectorStore gets a unique EmbeddingModel bean.
+    model:
+      embedding: openai
