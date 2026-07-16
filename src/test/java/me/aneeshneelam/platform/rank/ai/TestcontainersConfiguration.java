@@ -1,5 +1,6 @@
 package me.aneeshneelam.platform.rank.ai;
 
+import com.redis.testcontainers.RedisContainer;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
@@ -15,19 +16,19 @@ class TestcontainersConfiguration {
 	@Bean
 	@ServiceConnection
 	PostgreSQLContainer pgvectorContainer() {
-		return new PostgreSQLContainer(DockerImageName.parse("pgvector/pgvector:pg16"));
+		return new PostgreSQLContainer(DockerImageName.parse("pgvector/pgvector:0.8.5-pg18-trixie"));
 	}
 
 	@Bean
 	@ServiceConnection
 	RabbitMQContainer rabbitContainer() {
-		return new RabbitMQContainer(DockerImageName.parse("rabbitmq:latest"));
+		return new RabbitMQContainer(DockerImageName.parse("rabbitmq:4.3.2-management"));
 	}
 
 	@Bean
 	@ServiceConnection(name = "redis")
-	GenericContainer<?> redisStackContainer() {
-		return new GenericContainer<>(DockerImageName.parse("redis/redis-stack:latest")).withExposedPorts(6379);
+	RedisContainer redisStackContainer() {
+		return new RedisContainer(DockerImageName.parse("8.8.0-trixie"));
 	}
 
 	// Spring AI's Redis chat memory auto-configuration connects via its own
