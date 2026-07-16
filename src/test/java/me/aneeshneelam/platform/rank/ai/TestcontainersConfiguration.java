@@ -28,7 +28,7 @@ class TestcontainersConfiguration {
 	@Bean
 	@ServiceConnection(name = "redis")
 	RedisContainer redisStackContainer() {
-		return new RedisContainer(DockerImageName.parse("8.8.0-trixie"));
+		return new RedisContainer(DockerImageName.parse("redis:8.8.0-trixie"));
 	}
 
 	// Spring AI's Redis chat memory auto-configuration connects via its own
