@@ -1,0 +1,95 @@
+plugins {
+	id 'java-library'
+	id 'io.spring.dependency-management'
+	id 'org.openapi.generator'
+}
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(26)
+	}
+}
+
+dependencyManagement {
+	imports {
+		mavenBom org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES
+	}
+}
+
+ext {
+	set('immichVersion', 'v3.0.3')
+}
+
+def immichOpenApiSpec = layout.buildDirectory.file('openapi/immich-openapi-specs.json')
+
+tasks.register('downloadImmichOpenApiSpec') {
+	def specUrl = "https://raw.githubusercontent.com/immich-app/immich/${immichVersion}/open-api/immich-openapi-specs.json"
+	inputs.property('specUrl', specUrl)
+	outputs.file(immichOpenApiSpec)
+	doLast {
+		def target = immichOpenApiSpec.get().asFile
+		target.parentFile.mkdirs()
+		new URI(specUrl).toURL().withInputStream { input ->
+			target.withOutputStream { it << input }
+		}
+	}
+}
+
+openApiGenerate {
+	generatorName = 'java'
+	library = 'restclient'
+	inputSpec = immichOpenApiSpec.get().asFile.path
+	outputDir = "${layout.buildDirectory.get()}/generated/openapi"
+	apiPackage = 'me.aneeshneelam.platform.rank.ai.immich.client.api'
+	modelPackage = 'me.aneeshneelam.platform.rank.ai.immich.client.model'
+	invokerPackage = 'me.aneeshneelam.platform.rank.ai.immich.client'
+	generateApiTests = false
+	generateModelTests = false
+	generateApiDocumentation = false
+	generateModelDocumentation = false
+	validateSpec = false
+	configOptions = [
+			useJakartaEe          : 'true',
+			openApiNullable       : 'false',
+			hideGenerationTimestamp: 'true',
+			dateLibrary           : 'java8',
+			useBeanValidation     : 'false',
+	]
+}
+
+sourceSets {
+	main {
+		java {
+			srcDir "${layout.buildDirectory.get()}/generated/openapi/src/main/java"
+		}
+	}
+}
+
+tasks.named('openApiGenerate') {
+	dependsOn tasks.named('downloadImmichOpenApiSpec')
+}
+
+tasks.named('compileJava') {
+	dependsOn tasks.named('openApiGenerate')
+}
+
+dependencies {
+	api 'org.springframework:spring-web'
+	implementation 'org.springframework:spring-context'
+	implementation 'org.springframework.boot:spring-boot-autoconfigure'
+	implementation 'com.fasterxml.jackson.core:jackson-databind'
+	implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
+	implementation 'jakarta.annotation:jakarta.annotation-api'
+
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+	testImplementation 'org.testcontainers:testcontainers-postgresql'
+	testImplementation 'com.redis:testcontainers-redis:2.2.4'
+	testImplementation 'org.awaitility:awaitility'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}
